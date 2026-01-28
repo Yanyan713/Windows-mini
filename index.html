@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Mini Windows XP</title>
+
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #1a4bb8;
+        font-family: Tahoma, sans-serif;
+    }
+
+    #desktop {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 40px;
+    }
+
+    .icon {
+        width: 80px;
+        text-align: center;
+        color: white;
+        font-size: 12px;
+        cursor: pointer;
+        user-select: none;
+        position: absolute;
+    }
+
+    .icon-box {
+        padding: 4px;
+        border-radius: 4px;
+        background: rgba(0,0,0,0.3);
+    }
+
+    #taskbar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 40px;
+        background: linear-gradient(#245edb, #1a4bb8);
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        color: white;
+        box-sizing: border-box;
+    }
+
+    #start-btn {
+        background: linear-gradient(#3aa84f, #2d7d3a);
+        border: 2px solid #1f5c2a;
+        border-radius: 4px;
+        padding: 5px 15px;
+        font-weight: bold;
+        cursor: pointer;
+        color: white;
+        margin-right: 10px;
+    }
+
+    #start-menu {
+        position: absolute;
+        bottom: 40px;
+        left: 10px;
+        width: 220px;
+        background: #e6e6e6;
+        border: 2px solid #4d4d4d;
+        display: none;
+        padding: 10px;
+        box-sizing: border-box;
+    }
+
+    #start-menu div.item {
+        padding: 4px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+
+    #start-menu div.item:hover {
+        background: #c0d2f7;
+    }
+
+    .window {
+        background: #ece9d8;
+        border: 2px solid #4d4d4d;
+        width: 420px;
+        height: 300px;
+        position: absolute;
+        display: none;
+        box-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+        resize: both;
+        overflow: auto;
+        min-width: 200px;
+        min-height: 120px;
+    }
+
+    .titlebar {
+        background: linear-gradient(#245edb, #1a4bb8);
+        color: white;
+        padding: 4px 6px;
+        cursor: move;
+        font-weight: bold;
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .titlebar .buttons span {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+        text-align: center;
+        margin-left: 4px;
+        background: #d9534f;
+        border-radius: 2px;
+        cursor: pointer;
+        font-size: 12px;
+    }
+
+    .window-content {
+        padding: 8px;
+        font-size: 13px;
+        height: calc(100% - 26px);
+        box-sizing: border-box;
+        overflow: auto;
+    }
+
+    #file-list div {
+        padding: 4px;
+        border-bottom: 1px solid #ccc;
+        cursor: pointer;
+    }
+
+    #file-list div:hover {
+        background: #dce6ff;
+    }
+
+    #clock {
+        margin-left: auto;
+        font-size: 12px;
+    }
+</style>
+</head>
+<body>
+
+<div id="desktop"></div>
+
+<div id="start-menu">
+    <div class="item" onclick="openWindow('win-appstore')">App Store</div>
+    <div class="item" onclick="openIfInstalled('explorer')">Explorateur</div>
+    <div class="item" onclick="openIfInstalled('edge')">Microsoft Edge</div>
+    <div class="item" onclick="openIfInstalled('settings')">Réglages</div>
+    <div class="item" onclick="openIfInstalled('calc')">Calculatrice</div>
+    <div class="item" onclick="openIfInstalled('notepad')">Bloc-notes</div>
+</div>
+
+<div id="win-appstore" class="window">
+    <div class="titlebar">
+        <span>App Store</span>
+        <div class="buttons"><span onclick="closeWindow('win-appstore')">X</span></div>
+    </div>
+    <div class="window-content">
+        <div id="app-list"></div>
+    </div>
+</div>
+
+<div id="install-window" class="window" style="width:300px;height:120px;display:none;">
+    <div class="titlebar">
+        <span>Installation…</span>
+        <div class="buttons"><span onclick="closeInstall()">X</span></div>
+    </div>
+    <div class="window-content">
+        <div id="install-text">Préparation…</div>
+        <div id="install-bar-bg" style="width:100%;height:12px;background:#ccc;margin-top:10px;">
+            <div id="install-bar" style="width:0%;height:100%;background:#2196f3;"></div>
+        </div>
+    </div>
+</div>
+
+<div id="win-explorer" class="window">
+    <div class="titlebar">
+        <span>Explorateur</span>
+        <div class="buttons"><span onclick="closeWindow('win-explorer')">X</span></div>
+    </div>
+    <div class="window-content">
+        <button onclick="explorerGoBack()">Retour</button>
+        <button onclick="explorerNewFile()">Nouveau fichier</button>
+        <div id="explorer-path" style="font-weight:bold;margin-top:6px;"></div>
+        <div id="file-list"></div>
+    </div>
+</div>
+<div id="win-edge" class="window">
+    <div class="titlebar">
+        <span>Microsoft Edge</span>
+        <div class="buttons"><span onclick="closeWindow('win-edge')">X</span></div>
+    </div>
+    <div class="window-content">
+        <input id="edge-url" type="text" placeholder="https://..." style="width:100%;margin-bottom:6px;">
+        <button onclick="edgeOpen()">Ouvrir</button>
+    </div>
+</div>
+
+<div id="win-settings" class="window">
+    <div class="titlebar">
+        <span>Réglages</span>
+        <div class="buttons"><span onclick="closeWindow('win-settings')">X</span></div>
+    </div>
+    <div class="window-content">
+        <button onclick="saveState(true)" style="width:100%;margin-bottom:6px;">Sauvegarder</button>
+        <button onclick="resetSystem()" style="width:100%;">Tout recommencer</button>
+    </div>
+</div>
+
+<div id="win-calc" class="window">
+    <div class="titlebar">
+        <span>Calculatrice</span>
+        <div class="buttons"><span onclick="closeWindow('win-calc')">X</span></div>
+    </div>
+    <div class="window-content">
+        <input id="calc-display" type="text" readonly style="width:100%;margin-bottom:6px;">
+        <div>
+            <button onclick="calcPress('7')">7</button>
+            <button onclick="calcPress('8')">8</button>
+            <button onclick="calcPress('9')">9</button>
+            <button onclick="calcPress('/')">/</button>
+            <button onclick="calcPress('4')">4</button>
+            <button onclick="calcPress('5')">5</button>
+            <button onclick="calcPress('6')">6</button>
+            <button onclick="calcPress('*')">*</button>
+            <button onclick="calcPress('1')">1</button>
+            <button onclick="calcPress('2')">2</button>
+            <button onclick="calcPress('3')">3</button>
+            <button onclick="calcPress('-')">-</button>
+            <button onclick="calcPress('0')">0</button>
+            <button onclick="calcPress('.')">.</button>
+            <button onclick="calcEquals()">=</button>
+            <button onclick="calcPress('+')">+</button>
+            <button onclick="calcClear()">C</button>
+        </div>
+    </div>
+</div>
+
+<div id="win-notepad" class="window">
+    <div class="titlebar">
+        <span>Bloc-notes</span>
+        <div class="buttons"><span onclick="closeWindow('win-notepad')">X</span></div>
+    </div>
+    <div class="window-content">
+        <button onclick="saveCurrentNote()" style="margin-bottom:6px;">Sauvegarder la note</button>
+        <textarea id="notepad-text" style="width:100%;height:calc(100% - 30px);"></textarea>
+    </div>
+</div>
+
+<div id="taskbar">
+    <div id="start-btn" onclick="toggleStartMenu()">Démarrer</div>
+    <div id="clock"></div>
+</div>
+
+<script>
+let installedApps = ["appstore"];
+let fileSystem = {
+    "C:": {
+        "Documents": {},
+        "Images": {},
+        "Notes": { "Note1.txt": "Bienvenue dans les notes" }
+    }
+};
+let explorerPath = ["C:"];
+let windowStates = {};
+let iconPositions = {};
+let currentNotePath = null;
+let z = 10;
+
+function saveState(show=false){
+    const wins=document.querySelectorAll(".window");
+    wins.forEach(w=>{
+        windowStates[w.id]={
+            open:w.style.display==="block",
+            left:w.style.left,top:w.style.top,
+            width:w.style.width,height:w.style.height
+        };
+    });
+    const icons=document.querySelectorAll(".icon");
+    icons.forEach(i=>{
+        const id=i.getAttribute("data-app-id");
+        if(!id)return;
+        iconPositions[id]={left:i.style.left,top:i.style.top};
+    });
+    saveCurrentNote();
+    localStorage.setItem("miniXP_apps",JSON.stringify(installedApps));
+    localStorage.setItem("miniXP_files",JSON.stringify(fileSystem));
+    localStorage.setItem("miniXP_windows",JSON.stringify(windowStates));
+    localStorage.setItem("miniXP_icons",JSON.stringify(iconPositions));
+    if(show)alert("Sauvegarde effectuée");
+}
+
+function loadState(){
+    if(localStorage.getItem("miniXP_apps"))
+        installedApps=JSON.parse(localStorage.getItem("miniXP_apps"));
+    if(localStorage.getItem("miniXP_files"))
+        fileSystem=JSON.parse(localStorage.getItem("miniXP_files"));
+    if(localStorage.getItem("miniXP_windows"))
+        windowStates=JSON.parse(localStorage.getItem("miniXP_windows"));
+    if(localStorage.getItem("miniXP_icons"))
+        iconPositions=JSON.parse(localStorage.getItem("miniXP_icons"));
+}
+
+function resetSystem(){
+    if(!confirm("Tout recommencer ?"))return;
+    localStorage.clear();location.reload();
+}
+
+const ALL_APPS=[
+    {id:'explorer',name:'Explorateur'},
+    {id:'edge',name:'Microsoft Edge'},
+    {id:'settings',name:'Réglages'},
+    {id:'calc',name:'Calculatrice'},
+    {id:'notepad',name:'Bloc-notes'}
+];
+
+function renderAppStore(){
+    const list=document.getElementById("app-list");
+    list.innerHTML="";
+    ALL_APPS.forEach(app=>{
+        const row=document.createElement("div");
+        const name=document.createElement("span");
+        name.innerText=app.name;
+        const btn=document.createElement("button");
+        if(installedApps.includes(app.id)){
+            btn.innerText="Installé";
+        }else{
+            btn.innerText="Installer";
+            btn.onclick=()=>installApp(app.id);
+        }
+        row.appendChild(name);row.appendChild(btn);
+        list.appendChild(row);
+    });
+}
+
+function installApp(id){
+    if(installedApps.includes(id))return;
+    const win=document.getElementById("install-window");
+    win.style.display="block";win.style.zIndex=++z;
+    const bar=document.getElementById("install-bar");
+    const text=document.getElementById("install-text");
+    bar.style.width="0%";text.innerText="Installation…";
+    const duration=10000+Math.random()*10000;
+    const start=Date.now();
+    function anim(){
+        const p=Math.min((Date.now()-start)/duration,1);
+        bar.style.width=(p*100)+"%";
+        if(p<1)requestAnimationFrame(anim);
+        else{
+            installedApps.push(id);
+            saveState();renderDesktop();renderAppStore();
+            win.style.display="none";
+        }
+    }
+    anim();
+}
+
+function closeInstall(){
+    document.getElementById("install-window").style.display="none";
+}
+
+function renderDesktop(){
+    const desk=document.getElementById("desktop");
+    desk.innerHTML="";
+    let x=10,y=10;
+    installedApps.forEach(id=>{
+        const icon=document.createElement("div");
+        icon.className="icon";
+        icon.setAttribute("data-app-id",id);
+        icon.innerHTML=`<div class="icon-box">${id}</div>`;
+        if(iconPositions[id]){
+            icon.style.left=iconPositions[id].left;
+            icon.style.top=iconPositions[id].top;
+        }else{
+            icon.style.left=x+"px";
+            icon.style.top=y+"px";
+            y+=90;if(y>window.innerHeight-150){y=10;x+=90;}
+        }
+        icon.onclick=()=>openWindow("win-"+id);
+        desk.appendChild(icon);
+    });
+}
+
+function openWindow(id){
+    const w=document.getElementById(id);
+    if(!w)return;
+    w.style.display="block";w.style.zIndex=++z;
+    if(windowStates[id]){
+        w.style.left=windowStates[id].left;
+        w.style.top=windowStates[id].top;
+        w.style.width=windowStates[id].width;
+        w.style.height=windowStates[id].height;
+    }else{
+        if(!w.style.left)w.style.left="80px";
+        if(!w.style.top)w.style.top="80px";
+    }
+}
+
+function closeWindow(id){
+    const w=document.getElementById(id);
+    if(w)w.style.display="none";
+}
+
+document.querySelectorAll(".window").forEach(win=>{
+    const bar=win.querySelector(".titlebar");
+    let ox=0,oy=0,drag=false;
+    bar.addEventListener("mousedown",e=>{
+        drag=true;ox=e.clientX-win.offsetLeft;oy=e.clientY-win.offsetTop;
+        function move(ev){
+            if(!drag)return;
+            win.style.left=(ev.clientX-ox)+"px";
+            win.style.top=(ev.clientY-oy)+"px";
+        }
+        function up(){
+            drag=false;
+            document.removeEventListener("mousemove",move);
+            document.removeEventListener("mouseup",up);
+        }
+        document.addEventListener("mousemove",move);
+        document.addEventListener("mouseup",up);
+    });
+});
+
+function getCurrentFolder(){
+    let f=fileSystem;
+    explorerPath.forEach(p=>f=f[p]);
+    return f;
+}
+
+function renderExplorer(){
+    const f=getCurrentFolder();
+    const list=document.getElementById("file-list");
+    const path=document.getElementById("explorer-path");
+    path.innerText=explorerPath.join(" / ");
+    list.innerHTML="";
+    Object.keys(f).forEach(name=>{
+        const item=document.createElement("div");
+        item.innerText=name;
+        item.onclick=()=>{
+            if(typeof f[name]==="object"){
+                explorerPath.push(name);renderExplorer();
+            }else{
+                if(name.endsWith(".txt"))openNoteFromPath([...explorerPath,name]);
+                else alert(f[name]);
+            }
+        };
+        list.appendChild(item);
+    });
+}
+
+function explorerGoBack(){
+    if(explorerPath.length>1){
+        explorerPath.pop();renderExplorer();
+    }
+}
+
+function explorerNewFile(){
+    const name=prompt("Nom du fichier :");
+    if(!name)return;
+    getCurrentFolder()[name]="Nouveau fichier";
+    renderExplorer();
+}
+
+let calcBuffer="";
+
+function calcPress(c){
+    calcBuffer+=c;
+    document.getElementById("calc-display").value=calcBuffer;
+}
+
+function calcClear(){
+    calcBuffer="";
+    document.getElementById("calc-display").value="";
+}
+
+function calcEquals(){
+    try{
+        calcBuffer=String(eval(calcBuffer));
+        document.getElementById("calc-display").value=calcBuffer;
+    }catch{
+        calcBuffer="";
+        document.getElementById("calc-display").value="Erreur";
+    }
+}
+
+function edgeOpen(){
+    const url=document.getElementById("edge-url").value.trim();
+    if(!url)return;
+    window.open(url.startsWith("http")?url:"https://"+url);
+}
+
+function updateClock(){
+    const n=new Date();
+    document.getElementById("clock").innerText=
+        n.getHours().toString().padStart(2,"0")+":"+
+        n.getMinutes().toString().padStart(2,"0");
+}
+setInterval(updateClock,1000);updateClock();
+
+function toggleStartMenu(){
+    const m=document.getElementById("start-menu");
+    m.style.display=(m.style.display==="block")?"none":"block";
+}
+
+function openIfInstalled(id){
+    if(!installedApps.includes(id)){
+        alert("Installe d'abord cette application dans l'App Store.");
+        return;
+    }
+    openWindow("win-"+id);
+}
+
+function openNoteFromPath(path){
+    let ref=fileSystem;
+    for(let i=0;i<path.length-1;i++)ref=ref[path[i]];
+    const name=path[path.length-1];
+    currentNotePath=path;
+    document.getElementById("notepad-text").value=ref[name];
+    openWindow("win-notepad");
+}
+
+function saveCurrentNote(){
+    if(!currentNotePath)return;
+    let ref=fileSystem;
+    for(let i=0;i<currentNotePath.length-1;i++)ref=ref[currentNotePath[i]];
+    const name=currentNotePath[currentNotePath.length-1];
+    ref[name]=document.getElementById("notepad-text").value;
+}
+
+loadState();
+renderDesktop();
+renderAppStore();
+renderExplorer();
+</script>
+
+</body>
+</html>
